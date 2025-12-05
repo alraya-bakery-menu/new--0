@@ -1,0 +1,2666 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام مخابز الراية - RAYA BAKERY POS</title>
+    <link rel="icon" type="image/x-icon" href="https://i.postimg.cc/2Sr4NfTj/465798-png5757.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- مكتبات إضافية -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pickr@1.8.2/dist/pickr.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pickr@1.8.2/dist/themes/classic.min.css">
+    <style>
+        :root {
+            /* ألوان النظام الأساسية */
+            --primary-color: #a72245;
+            --primary-dark: #7a1a33;
+            --secondary-color: #4a4c4d;
+            --secondary-light: #6c757d;
+            --success-color: #28a745;
+            --warning-color: #ff9800;
+            --danger-color: #d32f2f;
+            --info-color: #17a2b8;
+            --light-color: #f8f9fa;
+            --dark-color: #212121;
+            --gray-color: #6c757d;
+            --light-gray: #e0e0e0;
+            
+            /* إعدادات الواجهة القابلة للتخصيص */
+            --button-radius: 0; /* زوايا مربعة */
+            --button-padding: 18px 24px;
+            --font-size: 16px;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            --transition-speed: 0.2s;
+            --shadow-intensity: 0.1;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-family);
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #f0f0f0;
+            height: 100vh;
+            overflow: hidden;
+            font-size: var(--font-size);
+        }
+        
+        /* شاشة POS الرئيسية - تصميم مربع */
+        .pos-container {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1.5fr;
+            grid-template-rows: 100px 1fr 100px;
+            height: 100vh;
+            gap: 1px;
+            background: #2d3748;
+            padding: 5px;
+        }
+        
+        /* شريط العنوان */
+        .header {
+            grid-column: 1 / -1;
+            background: var(--primary-color);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            z-index: 100;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo i {
+            font-size: 32px;
+        }
+        
+        .logo h1 {
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .header-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        /* لوحة المنتجات الرئيسية - قابلة للسحب والإفلات */
+        .products-dashboard {
+            grid-column: 1 / 3;
+            grid-row: 2;
+            background: #1e293b;
+            padding: 10px;
+            overflow-y: auto;
+            border: 1px solid #374151;
+        }
+        
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 8px;
+            height: 100%;
+        }
+        
+        .dashboard-item {
+            background: #2d3748;
+            border: 2px solid transparent;
+            border-radius: var(--button-radius);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            transition: all var(--transition-speed);
+            position: relative;
+            min-height: 120px;
+        }
+        
+        .dashboard-item.grid-span-2 {
+            grid-column: span 2;
+        }
+        
+        .dashboard-item:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .dashboard-item.dragging {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+        
+        .dashboard-item.category {
+            background: linear-gradient(135deg, #374151 0%, #4b5563 100%);
+        }
+        
+        .dashboard-item.product {
+            background: linear-gradient(135deg, #2d3748 0%, #3b4252 100%);
+        }
+        
+        .item-icon {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+        
+        .item-name {
+            font-weight: 600;
+            text-align: center;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        
+        .item-price {
+            color: var(--warning-color);
+            font-weight: bold;
+        }
+        
+        .quick-actions {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            display: flex;
+            gap: 5px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        
+        .dashboard-item:hover .quick-actions {
+            opacity: 1;
+        }
+        
+        .quick-btn {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        
+        .resize-btn {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: none;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+        
+        /* لوحة السلة */
+        .cart-panel {
+            grid-column: 3;
+            grid-row: 2;
+            background: #1e293b;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid #374151;
+        }
+        
+        .cart-header {
+            background: var(--primary-color);
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .cart-items {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        
+        .cart-item {
+            background: #2d3748;
+            margin-bottom: 8px;
+            padding: 12px;
+            border-radius: var(--button-radius);
+            display: flex;
+            align-items: center;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+        
+        .cart-item:hover {
+            border-color: var(--primary-color);
+        }
+        
+        .item-info {
+            flex: 1;
+        }
+        
+        .item-quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .quantity-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: var(--button-radius);
+            border: none;
+            background: #4b5563;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .quantity-display {
+            min-width: 30px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .cart-summary {
+            background: #2d3748;
+            padding: 15px;
+            border-top: 1px solid #374151;
+        }
+        
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        
+        .total-row {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--warning-color);
+            border-top: 1px solid #4b5563;
+            padding-top: 10px;
+            margin-top: 10px;
+        }
+        
+        /* لوحة التحكم */
+        .control-panel {
+            grid-column: 1 / -1;
+            grid-row: 3;
+            background: #1e293b;
+            display: flex;
+            gap: 10px;
+            padding: 10px;
+            border-top: 1px solid #374151;
+        }
+        
+        /* الأزرار - تصميم كلاسيكي قوي */
+        .pos-button {
+            padding: var(--button-padding);
+            border: none;
+            border-radius: var(--button-radius);
+            font-weight: 600;
+            font-size: var(--font-size);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all var(--transition-speed);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .pos-button:active {
+            transform: translateY(2px);
+        }
+        
+        .pos-button::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.1);
+            transform: translateX(-100%);
+            transition: transform 0.3s;
+        }
+        
+        .pos-button:hover::after {
+            transform: translateX(0);
+        }
+        
+        .primary-btn {
+            background: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 0 var(--primary-dark);
+        }
+        
+        .secondary-btn {
+            background: var(--secondary-color);
+            color: white;
+            box-shadow: 0 4px 0 #333;
+        }
+        
+        .success-btn {
+            background: var(--success-color);
+            color: white;
+            box-shadow: 0 4px 0 #1e7e34;
+        }
+        
+        .warning-btn {
+            background: var(--warning-color);
+            color: white;
+            box-shadow: 0 4px 0 #cc7a00;
+        }
+        
+        .danger-btn {
+            background: var(--danger-color);
+            color: white;
+            box-shadow: 0 4px 0 #a71e2a;
+        }
+        
+        .info-btn {
+            background: var(--info-color);
+            color: white;
+            box-shadow: 0 4px 0 #117a8b;
+        }
+        
+        /* زر ملء الشاشة */
+        .fullscreen-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        
+        /* لوحة التخصيص */
+        .customize-panel {
+            position: fixed;
+            top: 0;
+            left: -400px;
+            width: 400px;
+            height: 100vh;
+            background: #1e293b;
+            z-index: 2000;
+            transition: left 0.3s;
+            border-right: 1px solid #374151;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        .customize-panel.open {
+            left: 0;
+        }
+        
+        .customize-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #374151;
+        }
+        
+        .customize-section {
+            margin-bottom: 25px;
+            background: #2d3748;
+            padding: 15px;
+            border-radius: var(--button-radius);
+        }
+        
+        .color-picker {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        
+        .color-option.selected {
+            border-color: white;
+            transform: scale(1.1);
+        }
+        
+        .slider-container {
+            margin: 15px 0;
+        }
+        
+        .slider-container label {
+            display: block;
+            margin-bottom: 8px;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #4b5563;
+            border-radius: 3px;
+            outline: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            cursor: pointer;
+        }
+        
+        /* نافذة الإدارة */
+        .management-window {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 1200px;
+            height: 80vh;
+            background: #1e293b;
+            z-index: 1500;
+            border-radius: 8px;
+            overflow: hidden;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        
+        .management-window.open {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .window-header {
+            background: var(--primary-color);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .window-tabs {
+            display: flex;
+            background: #2d3748;
+            border-bottom: 1px solid #374151;
+        }
+        
+        .tab {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            color: #ccc;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab.active {
+            color: white;
+            border-bottom-color: var(--primary-color);
+            background: #374151;
+        }
+        
+        .tab-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        /* شبكة العناصر القابلة للإضافة */
+        .addable-items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+        }
+        
+        .addable-item {
+            background: #2d3748;
+            border: 2px dashed #4b5563;
+            border-radius: var(--button-radius);
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .addable-item:hover {
+            border-color: var(--primary-color);
+            background: #374151;
+        }
+        
+        /* إشعارات */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--success-color);
+            color: white;
+            padding: 15px 20px;
+            border-radius: var(--button-radius);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 3000;
+            animation: slideIn 0.3s, fadeOut 0.3s 2.7s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        
+        /* شريط البحث */
+        .search-bar {
+            position: relative;
+            margin: 0 20px;
+            flex: 1;
+            max-width: 500px;
+        }
+        
+        .search-bar input {
+            width: 100%;
+            padding: 12px 45px 12px 15px;
+            border: 2px solid #4b5563;
+            border-radius: var(--button-radius);
+            background: #2d3748;
+            color: white;
+            font-size: 16px;
+        }
+        
+        .search-bar input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+        
+        .search-bar i {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+        
+        /* استجابة الباركود */
+        .barcode-active {
+            border: 3px solid var(--success-color) !important;
+            animation: pulse 0.5s;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(40, 167, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0); }
+        }
+        
+        /* وضع ملء الشاشة */
+        body.fullscreen {
+            padding: 0;
+        }
+        
+        body.fullscreen .pos-container {
+            height: 100vh;
+        }
+        
+        /* ميزات POS العالمية */
+        .quick-actions-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .discount-badge {
+            background: var(--danger-color);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+        
+        .tax-indicator {
+            background: var(--info-color);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+        
+        /* تحسينات للشاشات المربعة */
+        @media (max-width: 1024px) {
+            .pos-container {
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: 80px 1fr 80px;
+            }
+            
+            .products-dashboard {
+                grid-column: 1;
+            }
+            
+            .cart-panel {
+                grid-column: 2;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .pos-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: 70px 1fr 200px 70px;
+            }
+            
+            .products-dashboard {
+                grid-column: 1;
+                grid-row: 2;
+            }
+            
+            .cart-panel {
+                grid-column: 1;
+                grid-row: 3;
+            }
+            
+            .control-panel {
+                grid-row: 4;
+                flex-wrap: wrap;
+            }
+            
+            .pos-button {
+                flex: 1 1 calc(50% - 10px);
+                min-width: 120px;
+            }
+        }
+        
+        /* طباعة الفاتورة */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            
+            .print-receipt, .print-receipt * {
+                visibility: visible;
+            }
+            
+            .print-receipt {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 20px;
+                font-size: 14px;
+            }
+            
+            .no-print {
+                display: none !important;
+            }
+        }
+        
+        /* تأثيرات خاصة */
+        .glow {
+            animation: glow 1.5s infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { box-shadow: 0 0 5px var(--primary-color); }
+            to { box-shadow: 0 0 20px var(--primary-color); }
+        }
+        
+        .ripple {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .ripple:after {
+            content: "";
+            display: block;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            background-image: radial-gradient(circle, #fff 10%, transparent 10.01%);
+            background-repeat: no-repeat;
+            background-position: 50%;
+            transform: scale(10, 10);
+            opacity: 0;
+            transition: transform .5s, opacity 1s;
+        }
+        
+        .ripple:active:after {
+            transform: scale(0, 0);
+            opacity: .3;
+            transition: 0s;
+        }
+
+        /* Modal overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 1800;
+            display: none;
+        }
+        
+        .modal-overlay.active {
+            display: block;
+        }
+
+        /* Modal styling */
+        .modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 8px;
+            z-index: 1900;
+            min-width: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: none;
+        }
+
+        .modal.active {
+            display: block;
+        }
+
+        .modal h3 {
+            margin-bottom: 20px;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal input, .modal select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            background: #2d3748;
+            border: 1px solid #4b5563;
+            color: white;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        .modal input:focus, .modal select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-actions button {
+            flex: 1;
+        }
+
+        /* Empty states */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #4b5563;
+        }
+        
+        /* عناصر قابلة للسحب */
+        .draggable-source {
+            cursor: grab;
+        }
+        
+        .draggable-source:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body>
+    <!-- شاشة POS الرئيسية -->
+    <div class="pos-container" id="posContainer">
+        <!-- شريط العنوان -->
+        <header class="header">
+            <div class="logo">
+                <i class="fas fa-cash-register"></i>
+                <h1>RAYA BAKERY POS SYSTEM</h1>
+            </div>
+            
+            <div class="header-controls">
+                <div class="search-bar">
+                    <input type="text" id="searchInput" placeholder="ابحث عن منتج أو امسح الباركود..." autocomplete="off">
+                    <i class="fas fa-search"></i>
+                </div>
+                
+                <button class="pos-button secondary-btn" id="manageBtn">
+                    <i class="fas fa-cog"></i> إدارة
+                </button>
+                
+                <button class="pos-button warning-btn" id="customizeBtn">
+                    <i class="fas fa-palette"></i> تخصيص
+                </button>
+                
+                <div class="user-info">
+                    <span id="userName">مدير النظام</span>
+                    <i class="fas fa-user-circle" style="margin-right: 10px; font-size: 24px;"></i>
+                </div>
+            </div>
+        </header>
+        
+        <!-- لوحة المنتجات الرئيسية (قابلة للتخصيص) -->
+        <section class="products-dashboard">
+            <div class="dashboard-container" id="dashboardContainer">
+                <!-- سيتم تعبئة العناصر هنا ديناميكياً -->
+            </div>
+        </section>
+        
+        <!-- لوحة السلة -->
+        <section class="cart-panel">
+            <div class="cart-header">
+                <h3><i class="fas fa-shopping-cart"></i> سلة المشتريات</h3>
+                <span id="cartCount">0 منتجات</span>
+            </div>
+            
+            <div class="cart-items" id="cartItems">
+                <!-- سيتم تعبئة العناصر هنا ديناميكياً -->
+                <div class="empty-state">
+                    <i class="fas fa-shopping-basket"></i>
+                    <p>السلة فارغة</p>
+                    <p style="font-size: 14px;">أضف منتجات من اللوحة الرئيسية</p>
+                </div>
+            </div>
+            
+            <div class="cart-summary">
+                <div class="summary-row">
+                    <span>المجموع الفرعي:</span>
+                    <span id="subtotal">0.00 د.أ</span>
+                </div>
+                <div class="summary-row">
+                    <span>الضريبة:</span>
+                    <span id="tax">0.00 د.أ</span>
+                </div>
+                <div class="summary-row">
+                    <span>الخصم:</span>
+                    <span id="discount">0.00 د.أ</span>
+                </div>
+                <div class="summary-row total-row">
+                    <span>الإجمالي:</span>
+                    <span id="total">0.00 د.أ</span>
+                </div>
+            </div>
+        </section>
+        
+        <!-- لوحة التحكم -->
+        <div class="control-panel">
+            <button class="pos-button danger-btn" id="clearBtn">
+                <i class="fas fa-trash"></i> إفراغ السلة
+            </button>
+            
+            <button class="pos-button warning-btn" id="discountBtn">
+                <i class="fas fa-percentage"></i> خصم
+            </button>
+            
+            <button class="pos-button secondary-btn" id="holdBtn">
+                <i class="fas fa-pause"></i> تعليق
+            </button>
+            
+            <button class="pos-button info-btn" id="returnBtn">
+                <i class="fas fa-undo"></i> إرجاع
+            </button>
+            
+            <button class="pos-button success-btn" id="checkoutBtn">
+                <i class="fas fa-check-circle"></i> إتمام البيع
+            </button>
+            
+            <button class="pos-button primary-btn" id="printBtn">
+                <i class="fas fa-print"></i> طباعة
+            </button>
+            
+            <button class="pos-button info-btn" id="reportBtn">
+                <i class="fas fa-chart-bar"></i> تقرير
+            </button>
+        </div>
+    </div>
+    
+    <!-- زر ملء الشاشة -->
+    <button class="fullscreen-btn" id="fullscreenBtn">
+        <i class="fas fa-expand"></i>
+    </button>
+    
+    <!-- لوحة التخصيص -->
+    <div class="customize-panel" id="customizePanel">
+        <div class="customize-header">
+            <h3><i class="fas fa-palette"></i> تخصيص الواجهة</h3>
+            <button class="pos-button danger-btn" id="closeCustomizeBtn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="customize-section">
+            <h4>الألوان الرئيسية</h4>
+            <div class="color-picker">
+                <div class="color-option selected" style="background: #a72245;" data-color="a72245"></div>
+                <div class="color-option" style="background: #2c3e50;" data-color="2c3e50"></div>
+                <div class="color-option" style="background: #16a085;" data-color="16a085"></div>
+                <div class="color-option" style="background: #c0392b;" data-color="c0392b"></div>
+                <div class="color-option" style="background: #8e44ad;" data-color="8e44ad"></div>
+                <div class="color-option" style="background: #2980b9;" data-color="2980b9"></div>
+                <div class="color-option" style="background: #f39c12;" data-color="f39c12"></div>
+                <div class="color-option" style="background: #d35400;" data-color="d35400"></div>
+                <div class="color-option" style="background: #27ae60;" data-color="27ae60"></div>
+                <div class="color-option" style="background: #7f8c8d;" data-color="7f8c8d"></div>
+            </div>
+        </div>
+        
+        <div class="customize-section">
+            <h4>شكل الأزرار</h4>
+            <div class="slider-container">
+                <label>زوايا الأزرار: <span id="radiusValue">0px</span></label>
+                <input type="range" min="0" max="20" value="0" class="slider" id="radiusSlider">
+            </div>
+            
+            <div class="slider-container">
+                <label>حجم الخط: <span id="fontSizeValue">16px</span></label>
+                <input type="range" min="12" max="24" value="16" class="slider" id="fontSizeSlider">
+            </div>
+            
+            <div class="slider-container">
+                <label>حجم الزر: <span id="paddingSpanValue">18px 24px</span></label>
+                <input type="range" min="10" max="30" value="18" class="slider" id="paddingSlider">
+            </div>
+        </div>
+        
+        <div class="customize-section">
+            <h4>تخطيط الشاشة الرئيسية</h4>
+            <button class="pos-button secondary-btn" style="width: 100%; margin-bottom: 10px;" id="addCategoryBtn">
+                <i class="fas fa-folder-plus"></i> إضافة مجموعة
+            </button>
+            <button class="pos-button secondary-btn" style="width: 100%;" id="addProductBtn">
+                <i class="fas fa-plus-circle"></i> إضافة منتج
+            </button>
+            
+            <div style="margin-top: 15px;">
+                <label>عدد الأعمدة:</label>
+                <select id="columnsSelect" class="pos-button" style="width: 100%; margin-top: 8px; padding: 10px;">
+                    <option value="2">2 أعمدة</option>
+                    <option value="3" selected>3 أعمدة</option>
+                    <option value="4">4 أعمدة</option>
+                    <option value="5">5 أعمدة</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="customize-section">
+            <h4>حفظ الإعدادات</h4>
+            <button class="pos-button success-btn" style="width: 100%; margin-bottom: 10px;" id="saveSettingsBtn">
+                <i class="fas fa-save"></i> حفظ التخصيص
+            </button>
+            <button class="pos-button danger-btn" style="width: 100%;" id="resetSettingsBtn">
+                <i class="fas fa-undo"></i> إعادة التعيين
+            </button>
+        </div>
+    </div>
+    
+    <!-- نافذة الإدارة -->
+    <div class="management-window" id="managementWindow">
+        <div class="window-header">
+            <h3><i class="fas fa-cog"></i> إدارة النظام</h3>
+            <button class="pos-button danger-btn" id="closeManageBtn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="window-tabs">
+            <button class="tab active" data-tab="products">المنتجات</button>
+            <button class="tab" data-tab="categories">المجموعات</button>
+            <button class="tab" data-tab="users">المستخدمين</button>
+            <button class="tab" data-tab="reports">التقارير</button>
+            <button class="tab" data-tab="settings">الإعدادات</button>
+        </div>
+        
+        <div class="tab-content" id="tabContent">
+            <!-- محتوى علامة التبويب سيتم تعبئته ديناميكياً -->
+        </div>
+    </div>
+    
+    <!-- Overlay for modals -->
+    <div class="modal-overlay" id="modalOverlay"></div>
+    
+    <!-- Modals -->
+    <div class="modal" id="addProductModal">
+        <h3><i class="fas fa-plus-circle"></i> إضافة منتج جديد</h3>
+        <input type="text" id="newProductName" placeholder="اسم المنتج">
+        <input type="number" id="newProductPrice" placeholder="السعر" step="0.01">
+        <input type="text" id="newProductBarcode" placeholder="باركود (اختياري)">
+        <select id="newProductCategory">
+            <option value="">اختر المجموعة</option>
+            <!-- Categories will be populated dynamically -->
+        </select>
+        
+        <div class="modal-actions">
+            <button class="pos-button success-btn" id="saveNewProductBtn">حفظ</button>
+            <button class="pos-button danger-btn" id="cancelNewProductBtn">إلغاء</button>
+        </div>
+    </div>
+    
+    <div class="modal" id="discountModal">
+        <h3><i class="fas fa-percentage"></i> تطبيق خصم</h3>
+        <input type="number" id="discountAmount" placeholder="مقدار الخصم" step="0.01">
+        <select id="discountType">
+            <option value="percentage">نسبة مئوية %</option>
+            <option value="fixed">مبلغ ثابت</option>
+        </select>
+        
+        <div class="modal-actions">
+            <button class="pos-button success-btn" id="applyDiscountBtn">تطبيق</button>
+            <button class="pos-button danger-btn" id="cancelDiscountBtn">إلغاء</button>
+        </div>
+    </div>
+    
+    <!-- قالب إشعار -->
+    <div class="notification" id="notificationTemplate" style="display: none;">
+        <i class="fas fa-check-circle"></i>
+        <span id="notificationText">تمت العملية بنجاح</span>
+    </div>
+
+    <!-- Firebase and other libraries -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOhgRpF5YZ5fochZrmTniCtK4ScUnAsx0",
+            authDomain: "all-in-one-testing.firebaseapp.com",
+            databaseURL: "https://all-in-one-testing-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "all-in-one-testing",
+            storageBucket: "all-in-one-testing.firebasestorage.app",
+            messagingSenderId: "1020817144764",
+            appId: "1:1020817144764:web:79999a783418c2b3e309b9",
+            measurementId: "G-BV2GP93MKN"
+        };
+        
+        // Initialize Firebase
+        try {
+            firebase.initializeApp(firebaseConfig);
+            const database = firebase.database();
+            const auth = firebase.auth();
+            console.log("Firebase initialized successfully");
+        } catch (error) {
+            console.error("Firebase initialization error:", error);
+        }
+        
+        // رابط Google Apps Script
+        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwdB9dOC75cRIh5eInPJXGhtnVt0drZyILHPDEHYY_4xeS-bHbC3UGQzPpo-uCaN7bYaw/exec';
+        
+        // متغيرات النظام
+        let products = [];
+        let categories = [];
+        let cart = [];
+        let currentUser = { name: "مدير النظام", role: "admin" };
+        let dashboardItems = [];
+        let barcodeBuffer = "";
+        let barcodeTimeout;
+        let currentDiscount = { amount: 0, type: "percentage" };
+        let heldTransactions = JSON.parse(localStorage.getItem('heldTransactions') || '[]');
+        let sortableInstances = {};
+        
+        // إعدادات الواجهة القابلة للتخصيص
+        let uiSettings = {
+            primaryColor: "#a72245",
+            buttonRadius: 0,
+            fontSize: 16,
+            buttonPadding: "18px 24px",
+            columns: 3
+        };
+        
+        // عناصر DOM
+        const posContainer = document.getElementById('posContainer');
+        const dashboardContainer = document.getElementById('dashboardContainer');
+        const cartItems = document.getElementById('cartItems');
+        const cartCount = document.getElementById('cartCount');
+        const subtotalEl = document.getElementById('subtotal');
+        const taxEl = document.getElementById('tax');
+        const discountEl = document.getElementById('discount');
+        const totalEl = document.getElementById('total');
+        const searchInput = document.getElementById('searchInput');
+        const customizePanel = document.getElementById('customizePanel');
+        const customizeBtn = document.getElementById('customizeBtn');
+        const closeCustomizeBtn = document.getElementById('closeCustomizeBtn');
+        const managementWindow = document.getElementById('managementWindow');
+        const manageBtn = document.getElementById('manageBtn');
+        const closeManageBtn = document.getElementById('closeManageBtn');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const discountBtn = document.getElementById('discountBtn');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        const printBtn = document.getElementById('printBtn');
+        const holdBtn = document.getElementById('holdBtn');
+        const returnBtn = document.getElementById('returnBtn');
+        const reportBtn = document.getElementById('reportBtn');
+        const addCategoryBtn = document.getElementById('addCategoryBtn');
+        const addProductBtn = document.getElementById('addProductBtn');
+        const columnsSelect = document.getElementById('columnsSelect');
+        const radiusSlider = document.getElementById('radiusSlider');
+        const fontSizeSlider = document.getElementById('fontSizeSlider');
+        const paddingSlider = document.getElementById('paddingSlider');
+        const radiusValue = document.getElementById('radiusValue');
+        const fontSizeValue = document.getElementById('fontSizeValue');
+        const paddingSpanValue = document.getElementById('paddingSpanValue');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const resetSettingsBtn = document.getElementById('resetSettingsBtn');
+        const colorOptions = document.querySelectorAll('.color-option');
+        const tabs = document.querySelectorAll('.tab');
+        const tabContent = document.getElementById('tabContent');
+        const modalOverlay = document.getElementById('modalOverlay');
+        
+        // تهيئة النظام
+        document.addEventListener('DOMContentLoaded', async function() {
+            // تحميل الإعدادات المحفوظة
+            loadSettings();
+            
+            // تحميل المنتجات من Google Sheets
+            await loadProducts();
+            
+            // تحميل العناصر المحفوظة للوحة الرئيسية
+            loadDashboardItems();
+            
+            // تمكين السحب والإفلات
+            initSortable();
+            
+            // إعداد مستمعات الأحداث
+            setupEventListeners();
+            
+            // إعداد قارئ الباركود
+            setupBarcodeReader();
+            
+            // تحديث الواجهة
+            updateUI();
+            
+            // إشعار بدء التشغيل
+            showNotification('نظام POS جاهز للاستخدام', 'success');
+        });
+        
+        // تحميل المنتجات من Google Sheets - FIXED VERSION
+        async function loadProducts() {
+            try {
+                showNotification('جاري تحميل المنتجات...', 'info');
+                
+                const response = await fetch(GAS_WEB_APP_URL);
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    // تحويل البيانات إلى التنسيق الصحيح
+                    products = result.data.map(p => ({
+                        id: p.id || Date.now() + Math.random(),
+                        name: p.name || 'منتج بدون اسم',
+                        price: Number(p.price) || 0,
+                        category: p.category || 'غير مصنف',
+                        barcode: p.barcode || null
+                    }));
+                    
+                    // استخراج المجموعات الفريدة
+                    const uniqueCategories = [...new Set(products.map(p => p.category))];
+                    categories = uniqueCategories.filter(c => c).map(category => ({
+                        id: category,
+                        name: category,
+                        type: 'category',
+                        icon: 'fas fa-folder'
+                    }));
+                    
+                    showNotification(`تم تحميل ${products.length} منتج و ${categories.length} مجموعة`, 'success');
+                    console.log('Products loaded:', products);
+                } else {
+                    showNotification('فشل تحميل المنتجات من API', 'error');
+                    loadSampleData();
+                }
+            } catch (error) {
+                console.error('خطأ في تحميل المنتجات:', error);
+                showNotification('خطأ في تحميل المنتجات', 'error');
+                loadSampleData();
+            }
+        }
+        
+        // تحميل بيانات تجريبية
+        function loadSampleData() {
+            products = [
+                { id: 1, name: "خبز عربي", price: 1.5, category: "الخبز", barcode: "123456" },
+                { id: 2, name: "كرواسان", price: 2.5, category: "المعجنات", barcode: "123457" },
+                { id: 3, name: "كيك الشوكولاتة", price: 3.5, category: "الحلويات", barcode: "123458" },
+                { id: 4, name: "مناقيش زعتر", price: 2.0, category: "المناقيش", barcode: "123459" },
+                { id: 5, name: "فطيرة جبنة", price: 2.5, category: "المعجنات", barcode: "123460" },
+                { id: 6, name: "خبز توست", price: 2.0, category: "الخبز", barcode: "123461" },
+                { id: 7, name: "كيك الجبن", price: 4.0, category: "الحلويات", barcode: "123462" }
+            ];
+            
+            categories = [
+                { id: "الخبز", name: "الخبز", type: "category", icon: "fas fa-bread-slice" },
+                { id: "المعجنات", name: "المعجنات", type: "category", icon: "fas fa-pastafarianism" },
+                { id: "الحلويات", name: "الحلويات", type: "category", icon: "fas fa-cookie-bite" },
+                { id: "المناقيش", name: "المناقيش", type: "category", icon: "fas fa-pizza-slice" }
+            ];
+            
+            showNotification('تم تحميل البيانات التجريبية', 'info');
+        }
+        
+        // تحميل عناصر اللوحة الرئيسية المحفوظة
+        function loadDashboardItems() {
+            const saved = localStorage.getItem('dashboardItems');
+            if (saved) {
+                try {
+                    dashboardItems = JSON.parse(saved);
+                    console.log('Dashboard items loaded:', dashboardItems);
+                } catch (e) {
+                    console.error('Error loading dashboard items:', e);
+                    dashboardItems = getDefaultDashboardItems();
+                }
+            } else {
+                dashboardItems = getDefaultDashboardItems();
+            }
+            
+            renderDashboard();
+        }
+        
+        // الحصول على العناصر الافتراضية للوحة الرئيسية
+        function getDefaultDashboardItems() {
+            return [
+                { type: 'category', id: 'الخبز', name: 'الخبز', icon: 'fas fa-bread-slice', gridSpan: 1 },
+                { type: 'category', id: 'المعجنات', name: 'المعجنات', icon: 'fas fa-pastafarianism', gridSpan: 1 },
+                { type: 'category', id: 'الحلويات', name: 'الحلويات', icon: 'fas fa-cookie-bite', gridSpan: 1 },
+                { type: 'product', id: 1, name: 'خبز عربي', price: 1.5, icon: 'fas fa-bread-slice', gridSpan: 1 },
+                { type: 'product', id: 2, name: 'كرواسان', price: 2.5, icon: 'fas fa-croissant', gridSpan: 1 }
+            ];
+        }
+        
+        // حفظ عناصر اللوحة الرئيسية
+        function saveDashboardItems() {
+            try {
+                localStorage.setItem('dashboardItems', JSON.stringify(dashboardItems));
+            } catch (e) {
+                console.error('Error saving dashboard items:', e);
+            }
+        }
+        
+        // عرض عناصر اللوحة الرئيسية
+        function renderDashboard() {
+            dashboardContainer.innerHTML = '';
+            
+            // تحديث تخطيط الشبكة
+            dashboardContainer.style.gridTemplateColumns = `repeat(auto-fill, minmax(180px, 1fr))`;
+            
+            if (dashboardItems.length === 0) {
+                dashboardContainer.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #6c757d;">
+                        <i class="fas fa-th-large" style="font-size: 48px; margin-bottom: 15px;"></i>
+                        <p>لوحة التحكم فارغة</p>
+                        <p>استخدم زر "تخصيص" لإضافة مجموعات ومنتجات</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            dashboardItems.forEach(item => {
+                const itemEl = document.createElement('div');
+                itemEl.className = `dashboard-item ${item.type}`;
+                itemEl.dataset.id = item.id;
+                itemEl.dataset.type = item.type;
+                itemEl.draggable = true;
+                
+                // تطبيق حجم العنصر إذا كان محفوظاً
+                if (item.gridSpan === 2) {
+                    itemEl.classList.add('grid-span-2');
+                }
+                
+                let content = '';
+                if (item.type === 'category') {
+                    const categoryProducts = products.filter(p => p.category === item.id);
+                    content = `
+                        <div class="quick-actions">
+                            <button class="quick-btn remove-btn" title="إزالة"><i class="fas fa-times"></i></button>
+                        </div>
+                        <div class="item-icon"><i class="${item.icon || 'fas fa-folder'}"></i></div>
+                        <div class="item-name">${item.name}</div>
+                        <div style="font-size: 12px; color: #6c757d;">${categoryProducts.length} منتج</div>
+                        <button class="resize-btn" title="تغيير الحجم">
+                            <i class="fas fa-expand-alt"></i>
+                        </button>
+                    `;
+                } else if (item.type === 'back') {
+                    content = `
+                        <div class="item-icon"><i class="${item.icon || 'fas fa-arrow-right'}"></i></div>
+                        <div class="item-name">${item.name}</div>
+                    `;
+                } else {
+                    const product = products.find(p => p.id == item.id);
+                    if (product) {
+                        content = `
+                            <div class="quick-actions">
+                                <button class="quick-btn remove-btn" title="إزالة"><i class="fas fa-times"></i></button>
+                                <button class="quick-btn add-to-cart-btn" title="إضافة للسلة"><i class="fas fa-cart-plus"></i></button>
+                            </div>
+                            <div class="item-icon"><i class="${item.icon || 'fas fa-box'}"></i></div>
+                            <div class="item-name">${item.name}</div>
+                            <div class="item-price">${(product.price || 0).toFixed(2)} د.أ</div>
+                            <button class="resize-btn" title="تغيير الحجم">
+                                <i class="fas fa-expand-alt"></i>
+                            </button>
+                        `;
+                    }
+                }
+                
+                if (content) {
+                    itemEl.innerHTML = content;
+                    dashboardContainer.appendChild(itemEl);
+                    
+                    // إضافة أحداث النقر
+                    itemEl.addEventListener('click', function(e) {
+                        if (!e.target.closest('.quick-actions') && !e.target.closest('.resize-btn')) {
+                            if (item.type === 'category') {
+                                openCategory(item.id);
+                            } else if (item.type === 'back') {
+                                loadDashboardItems(); // العودة إلى العرض الرئيسي
+                            } else {
+                                addToCart(item.id);
+                            }
+                        }
+                    });
+                    
+                    // أحداث الأزرار السريعة
+                    const removeBtn = itemEl.querySelector('.remove-btn');
+                    if (removeBtn) {
+                        removeBtn.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            removeFromDashboard(item.id, item.type);
+                        });
+                    }
+                    
+                    const addToCartBtn = itemEl.querySelector('.add-to-cart-btn');
+                    if (addToCartBtn) {
+                        addToCartBtn.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            addToCart(item.id);
+                        });
+                    }
+                    
+                    // حدث زر تغيير الحجم
+                    const resizeBtn = itemEl.querySelector('.resize-btn');
+                    if (resizeBtn) {
+                        resizeBtn.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            toggleItemSize(item.id, item.type);
+                        });
+                    }
+                }
+            });
+        }
+        
+        // تبديل حجم العنصر
+        function toggleItemSize(id, type) {
+            const itemIndex = dashboardItems.findIndex(item => item.id == id && item.type === type);
+            if (itemIndex !== -1) {
+                dashboardItems[itemIndex].gridSpan = dashboardItems[itemIndex].gridSpan === 1 ? 2 : 1;
+                renderDashboard();
+                saveDashboardItems();
+                showNotification('تم تغيير حجم العنصر', 'success');
+            }
+        }
+        
+        // فتح مجموعة محددة
+        function openCategory(categoryId) {
+            const categoryProducts = products.filter(p => p.category === categoryId);
+            
+            if (categoryProducts.length === 0) {
+                showNotification('لا توجد منتجات في هذه المجموعة', 'warning');
+                return;
+            }
+            
+            // حفظ الحالة الحالية
+            const currentItems = [...dashboardItems];
+            
+            // تحديث اللوحة لعرض منتجات المجموعة
+            dashboardItems = categoryProducts.map(p => ({
+                type: 'product',
+                id: p.id,
+                name: p.name,
+                price: p.price,
+                icon: 'fas fa-box',
+                gridSpan: 1
+            }));
+            
+            // إضافة زر العودة
+            dashboardItems.unshift({
+                type: 'back',
+                id: 'back',
+                name: 'العودة',
+                icon: 'fas fa-arrow-right',
+                gridSpan: 1
+            });
+            
+            renderDashboard();
+        }
+        
+        // إضافة عنصر إلى اللوحة الرئيسية
+        function addToDashboard(item, type) {
+            // التحقق من عدم وجود العنصر مسبقاً
+            const exists = dashboardItems.some(i => i.id == item.id && i.type === type);
+            if (!exists) {
+                dashboardItems.push({
+                    type: type,
+                    id: item.id,
+                    name: item.name || item.title,
+                    price: item.price || 0,
+                    icon: type === 'category' ? 'fas fa-folder' : 'fas fa-box',
+                    gridSpan: 1
+                });
+                
+                renderDashboard();
+                saveDashboardItems();
+                showNotification('تمت الإضافة إلى اللوحة الرئيسية', 'success');
+            }
+        }
+        
+        // إزالة عنصر من اللوحة الرئيسية
+        function removeFromDashboard(id, type) {
+            dashboardItems = dashboardItems.filter(item => !(item.id == id && item.type === type));
+            renderDashboard();
+            saveDashboardItems();
+            showNotification('تمت الإزالة من اللوحة الرئيسية', 'success');
+        }
+        
+        // تهيئة نظام السحب والإفلات
+        function initSortable() {
+            try {
+                // تهيئة لوحة العرض الرئيسية
+                sortableInstances.dashboard = new Sortable(dashboardContainer, {
+                    animation: 150,
+                    ghostClass: 'dragging',
+                    group: {
+                        name: 'shared',
+                        pull: true,
+                        put: true
+                    },
+                    onStart: function(evt) {
+                        evt.item.classList.add('dragging');
+                    },
+                    onEnd: function(evt) {
+                        evt.item.classList.remove('dragging');
+                        
+                        // تحديث ترتيب العناصر
+                        const newItems = [];
+                        const items = dashboardContainer.querySelectorAll('.dashboard-item[data-id]');
+                        
+                        items.forEach(item => {
+                            const id = item.dataset.id;
+                            const type = item.dataset.type;
+                            const originalItem = dashboardItems.find(i => i.id == id && i.type === type);
+                            if (originalItem) {
+                                newItems.push(originalItem);
+                            }
+                        });
+                        
+                        dashboardItems = newItems;
+                        saveDashboardItems();
+                    }
+                });
+                console.log('Dashboard Sortable initialized');
+            } catch (error) {
+                console.error('Error initializing Sortable:', error);
+            }
+        }
+        
+        // تهيئة السحب والإفلات لوحات الإدارة
+        function initManagementSortable() {
+            // تهيئة شبكة المنتجات
+            const productsGrid = document.getElementById('productsGrid');
+            if (productsGrid && !sortableInstances.products) {
+                sortableInstances.products = new Sortable(productsGrid, {
+                    animation: 150,
+                    ghostClass: 'dragging',
+                    group: {
+                        name: 'shared',
+                        pull: 'clone',
+                        put: false
+                    },
+                    sort: false,
+                    onStart: function(evt) {
+                        evt.item.classList.add('dragging');
+                    },
+                    onEnd: function(evt) {
+                        evt.item.classList.remove('dragging');
+                        // عند إفلات عنصر من الإدارة إلى اللوحة، يتم التعامل معه في onAdd للوحة
+                    }
+                });
+            }
+            
+            // تهيئة شبكة المجموعات
+            const categoriesGrid = document.getElementById('categoriesGrid');
+            if (categoriesGrid && !sortableInstances.categories) {
+                sortableInstances.categories = new Sortable(categoriesGrid, {
+                    animation: 150,
+                    ghostClass: 'dragging',
+                    group: {
+                        name: 'shared',
+                        pull: 'clone',
+                        put: false
+                    },
+                    sort: false,
+                    onStart: function(evt) {
+                        evt.item.classList.add('dragging');
+                    },
+                    onEnd: function(evt) {
+                        evt.item.classList.remove('dragging');
+                    }
+                });
+            }
+        }
+        
+        // إعداد مستمعات الأحداث
+        function setupEventListeners() {
+            // البحث
+            searchInput.addEventListener('input', handleSearch);
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    handleSearch();
+                }
+            });
+            
+            // التخصيص
+            customizeBtn.addEventListener('click', () => {
+                customizePanel.classList.add('open');
+                modalOverlay.classList.add('active');
+            });
+            
+            closeCustomizeBtn.addEventListener('click', () => {
+                customizePanel.classList.remove('open');
+                modalOverlay.classList.remove('active');
+            });
+            
+            // الإدارة
+            manageBtn.addEventListener('click', () => {
+                managementWindow.classList.add('open');
+                modalOverlay.classList.add('active');
+                loadTabContent('products');
+            });
+            
+            closeManageBtn.addEventListener('click', () => {
+                managementWindow.classList.remove('open');
+                modalOverlay.classList.remove('active');
+            });
+            
+            // علامات التبويب
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    loadTabContent(this.dataset.tab);
+                });
+            });
+            
+            // ملء الشاشة
+            fullscreenBtn.addEventListener('click', toggleFullscreen);
+            
+            // أزرار التحكم
+            clearBtn.addEventListener('click', clearCart);
+            discountBtn.addEventListener('click', openDiscountModal);
+            checkoutBtn.addEventListener('click', processCheckout);
+            printBtn.addEventListener('click', printReceipt);
+            holdBtn.addEventListener('click', holdTransaction);
+            returnBtn.addEventListener('click', returnTransaction);
+            reportBtn.addEventListener('click', openReports);
+            
+            // أزرار التخصيص
+            addCategoryBtn.addEventListener('click', openAddCategoryModal);
+            addProductBtn.addEventListener('click', openAddProductModal);
+            
+            columnsSelect.addEventListener('change', function() {
+                uiSettings.columns = parseInt(this.value);
+                updateUI();
+            });
+            
+            radiusSlider.addEventListener('input', function() {
+                uiSettings.buttonRadius = parseInt(this.value);
+                radiusValue.textContent = `${this.value}px`;
+                updateUI();
+            });
+            
+            fontSizeSlider.addEventListener('input', function() {
+                uiSettings.fontSize = parseInt(this.value);
+                fontSizeValue.textContent = `${this.value}px`;
+                updateUI();
+            });
+            
+            paddingSlider.addEventListener('input', function() {
+                const padding = parseInt(this.value);
+                uiSettings.buttonPadding = `${padding}px ${padding + 6}px`;
+                paddingSpanValue.textContent = uiSettings.buttonPadding;
+                updateUI();
+            });
+            
+            colorOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    colorOptions.forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                    uiSettings.primaryColor = `#${this.dataset.color}`;
+                    updateUI();
+                });
+            });
+            
+            saveSettingsBtn.addEventListener('click', saveSettings);
+            resetSettingsBtn.addEventListener('click', resetSettings);
+            
+            // النقر خارج النوافذ لإغلاقها
+            modalOverlay.addEventListener('click', function() {
+                customizePanel.classList.remove('open');
+                managementWindow.classList.remove('open');
+                closeAllModals();
+                modalOverlay.classList.remove('active');
+            });
+            
+            // إغلاق بواسطة ESC
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    customizePanel.classList.remove('open');
+                    managementWindow.classList.remove('open');
+                    closeAllModals();
+                    modalOverlay.classList.remove('active');
+                }
+            });
+            
+            // Setup modal buttons
+            setupModalButtons();
+            
+            // إعداد مستمعات الأحداث للنقر على أزرار الإضافة إلى اللوحة
+            setupDashboardEventDelegation();
+        }
+        
+        // إعداد مستمعات الأحداث للنقر على أزرار الإضافة إلى اللوحة
+        function setupDashboardEventDelegation() {
+            document.addEventListener('click', function(e) {
+                // أزرار إضافة المنتجات إلى اللوحة
+                if (e.target.closest('.add-to-dashboard-btn')) {
+                    const btn = e.target.closest('.add-to-dashboard-btn');
+                    const productId = parseInt(btn.dataset.id);
+                    const product = products.find(p => p.id == productId);
+                    if (product) {
+                        addToDashboard(product, 'product');
+                    }
+                }
+                
+                // أزرار إضافة المجموعات إلى اللوحة
+                if (e.target.closest('.add-category-to-dashboard-btn')) {
+                    const btn = e.target.closest('.add-category-to-dashboard-btn');
+                    const categoryId = btn.dataset.id;
+                    const category = categories.find(c => c.id === categoryId);
+                    if (category) {
+                        addToDashboard(category, 'category');
+                    }
+                }
+            });
+        }
+        
+        // إعداد أزرار النوافذ المنبثقة
+        function setupModalButtons() {
+            // زر إلغاء إضافة منتج
+            document.getElementById('cancelNewProductBtn').addEventListener('click', () => {
+                closeModal('addProductModal');
+            });
+            
+            // زر حفظ منتج جديد
+            document.getElementById('saveNewProductBtn').addEventListener('click', saveNewProduct);
+            
+            // زر إلغاء الخصم
+            document.getElementById('cancelDiscountBtn').addEventListener('click', () => {
+                closeModal('discountModal');
+            });
+            
+            // زر تطبيق الخصم
+            document.getElementById('applyDiscountBtn').addEventListener('click', applyDiscount);
+        }
+        
+        // معالجة البحث
+        function handleSearch() {
+            const query = searchInput.value.trim().toLowerCase();
+            
+            if (query.length === 0) {
+                renderDashboard();
+                return;
+            }
+            
+            // عرض نتائج البحث
+            const searchResults = products.filter(product => 
+                product.name.toLowerCase().includes(query) || 
+                (product.barcode && product.barcode.toString().includes(query))
+            );
+            
+            if (searchResults.length === 0) {
+                dashboardContainer.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #6c757d;">
+                        <i class="fas fa-search" style="font-size: 48px; margin-bottom: 15px;"></i>
+                        <p>لم يتم العثور على نتائج</p>
+                        <p>جرب كلمات بحث أخرى</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // عرض نتائج البحث
+            dashboardContainer.innerHTML = '';
+            searchResults.forEach(product => {
+                const itemEl = document.createElement('div');
+                itemEl.className = 'dashboard-item product';
+                itemEl.innerHTML = `
+                    <div class="item-icon"><i class="fas fa-box"></i></div>
+                    <div class="item-name">${product.name}</div>
+                    <div class="item-price">${product.price.toFixed(2)} د.أ</div>
+                `;
+                
+                itemEl.addEventListener('click', () => addToCart(product.id));
+                dashboardContainer.appendChild(itemEl);
+            });
+        }
+        
+        // إعداد قارئ الباركود
+        function setupBarcodeReader() {
+            let lastKeyTime = 0;
+            
+            document.addEventListener('keydown', function(e) {
+                // تجاهل المفاتيح الخاصة
+                if (e.key === 'Enter' || e.key === 'Tab' || e.key === 'Shift' || 
+                    e.key === 'Control' || e.key === 'Alt' || e.key === 'CapsLock') {
+                    return;
+                }
+                
+                const currentTime = new Date().getTime();
+                
+                // إذا كان الوقت بين الضغطات أقل من 50 مللي ثانية، نعتبره جزء من الباركود
+                if (currentTime - lastKeyTime > 100) {
+                    barcodeBuffer = '';
+                }
+                
+                lastKeyTime = currentTime;
+                
+                // إضافة الحرف إلى المخزن المؤقت
+                barcodeBuffer += e.key;
+                
+                // إعادة ضبط المؤقت
+                clearTimeout(barcodeTimeout);
+                barcodeTimeout = setTimeout(() => {
+                    if (barcodeBuffer.length >= 3) {
+                        processBarcode(barcodeBuffer.trim());
+                    }
+                    barcodeBuffer = "";
+                }, 200);
+            });
+        }
+        
+        // معالجة الباركود
+        function processBarcode(code) {
+            // إزالة الأحرف غير المرغوب فيها
+            code = code.replace(/\s/g, '');
+            
+            // البحث عن المنتج بالباركود
+            const product = products.find(p => p.barcode && p.barcode.toString() === code);
+            
+            if (product) {
+                // إضافة المنتج للسلة
+                addToCart(product.id);
+                
+                // تأثير مرئي
+                searchInput.classList.add('barcode-active');
+                setTimeout(() => searchInput.classList.remove('barcode-active'), 500);
+                
+                // إشعار
+                showNotification(`تمت إضافة ${product.name}`, 'success');
+                
+                // تفريغ حقل البحث
+                searchInput.value = '';
+                renderDashboard();
+            } else {
+                showNotification('الباركود غير معروف', 'error');
+            }
+        }
+        
+        // إضافة منتج إلى السلة
+        function addToCart(productId) {
+            const product = products.find(p => p.id == productId);
+            if (!product) {
+                showNotification('المنتج غير موجود', 'error');
+                return;
+            }
+            
+            const existingItem = cart.find(item => item.id == productId);
+            
+            if (existingItem) {
+                existingItem.quantity++;
+            } else {
+                cart.push({
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    quantity: 1
+                });
+            }
+            
+            updateCartDisplay();
+            showNotification(`تمت إضافة ${product.name} إلى السلة`, 'success');
+        }
+        
+        // تحديث عرض السلة
+        function updateCartDisplay() {
+            cartItems.innerHTML = '';
+            
+            if (cart.length === 0) {
+                cartItems.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-shopping-basket"></i>
+                        <p>السلة فارغة</p>
+                        <p style="font-size: 14px;">أضف منتجات من اللوحة الرئيسية</p>
+                    </div>
+                `;
+                cartCount.textContent = '0 منتجات';
+                updateCartSummary();
+                return;
+            }
+            
+            cart.forEach(item => {
+                const itemEl = document.createElement('div');
+                itemEl.className = 'cart-item';
+                itemEl.innerHTML = `
+                    <div class="item-info">
+                        <div style="font-weight: 600;">${item.name}</div>
+                        <div style="font-size: 14px; color: #6c757d;">${item.price.toFixed(2)} د.أ</div>
+                    </div>
+                    <div class="item-quantity-controls">
+                        <button class="quantity-btn decrease-btn"><i class="fas fa-minus"></i></button>
+                        <span class="quantity-display">${item.quantity}</span>
+                        <button class="quantity-btn increase-btn"><i class="fas fa-plus"></i></button>
+                        <button class="quantity-btn remove-btn" style="background: #d32f2f;"><i class="fas fa-times"></i></button>
+                    </div>
+                `;
+                
+                cartItems.appendChild(itemEl);
+                
+                // أحداث التحكم في الكمية
+                const decreaseBtn = itemEl.querySelector('.decrease-btn');
+                const increaseBtn = itemEl.querySelector('.increase-btn');
+                const removeBtn = itemEl.querySelector('.remove-btn');
+                
+                decreaseBtn.addEventListener('click', () => updateQuantity(item.id, -1));
+                increaseBtn.addEventListener('click', () => updateQuantity(item.id, 1));
+                removeBtn.addEventListener('click', () => removeFromCart(item.id));
+            });
+            
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            cartCount.textContent = `${totalItems} منتج${totalItems > 1 ? 'ات' : ''}`;
+            updateCartSummary();
+        }
+        
+        // تحديث كمية المنتج
+        function updateQuantity(productId, change) {
+            const item = cart.find(item => item.id == productId);
+            if (!item) return;
+            
+            item.quantity += change;
+            
+            if (item.quantity <= 0) {
+                removeFromCart(productId);
+            } else {
+                updateCartDisplay();
+            }
+        }
+        
+        // إزالة منتج من السلة
+        function removeFromCart(productId) {
+            cart = cart.filter(item => item.id != productId);
+            updateCartDisplay();
+            showNotification('تم إزالة المنتج من السلة', 'success');
+        }
+        
+        // إفراغ السلة
+        function clearCart() {
+            if (cart.length === 0) {
+                showNotification('السلة فارغة بالفعل', 'info');
+                return;
+            }
+            
+            if (confirm('هل أنت متأكد من إفراغ السلة؟')) {
+                cart = [];
+                currentDiscount = { amount: 0, type: "percentage" };
+                updateCartDisplay();
+                showNotification('تم إفراغ السلة', 'success');
+            }
+        }
+        
+        // تحديث ملخص السلة
+        function updateCartSummary() {
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const tax = subtotal * 0.16; // ضريبة 16%
+            let discount = 0;
+            
+            if (currentDiscount.type === 'percentage') {
+                discount = subtotal * (currentDiscount.amount / 100);
+            } else {
+                discount = currentDiscount.amount;
+            }
+            
+            // التأكد من أن الخصم لا يتجاوز المجموع الفرعي
+            discount = Math.min(discount, subtotal);
+            
+            const total = Math.max(0, subtotal + tax - discount);
+            
+            subtotalEl.textContent = subtotal.toFixed(2) + ' د.أ';
+            taxEl.textContent = tax.toFixed(2) + ' د.أ';
+            discountEl.textContent = discount.toFixed(2) + ' د.أ';
+            totalEl.textContent = total.toFixed(2) + ' د.أ';
+        }
+        
+        // فتح نافذة الخصم
+        function openDiscountModal() {
+            const modal = document.getElementById('discountModal');
+            modal.classList.add('active');
+            modalOverlay.classList.add('active');
+            
+            // تعيين القيم الحالية
+            document.getElementById('discountAmount').value = currentDiscount.amount;
+            document.getElementById('discountType').value = currentDiscount.type;
+        }
+        
+        // تطبيق الخصم
+        function applyDiscount() {
+            const amount = parseFloat(document.getElementById('discountAmount').value) || 0;
+            const type = document.getElementById('discountType').value;
+            
+            if (amount < 0) {
+                showNotification('قيمة الخصم يجب أن تكون موجبة', 'error');
+                return;
+            }
+            
+            currentDiscount = { amount, type };
+            updateCartSummary();
+            closeModal('discountModal');
+            showNotification('تم تطبيق الخصم بنجاح', 'success');
+        }
+        
+        // معالجة عملية البيع
+        async function processCheckout() {
+            if (cart.length === 0) {
+                showNotification('السلة فارغة', 'error');
+                return;
+            }
+            
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const tax = subtotal * 0.16;
+            let discount = 0;
+            
+            if (currentDiscount.type === 'percentage') {
+                discount = subtotal * (currentDiscount.amount / 100);
+            } else {
+                discount = currentDiscount.amount;
+            }
+            
+            discount = Math.min(discount, subtotal);
+            const total = Math.max(0, subtotal + tax - discount);
+            
+            // إنشاء الفاتورة
+            const invoice = {
+                id: Date.now(),
+                date: new Date().toISOString(),
+                items: [...cart],
+                subtotal: subtotal,
+                tax: tax,
+                discount: discount,
+                total: total,
+                user: currentUser.name
+            };
+            
+            try {
+                // حفظ الفاتورة في Firebase
+                await saveInvoiceToFirebase(invoice);
+                
+                // طباعة الفاتورة
+                printInvoice(invoice);
+                
+                // إفراغ السلة
+                cart = [];
+                currentDiscount = { amount: 0, type: "percentage" };
+                updateCartDisplay();
+                
+                showNotification('تمت عملية البيع بنجاح', 'success');
+            } catch (error) {
+                showNotification('حدث خطأ أثناء حفظ الفاتورة', 'error');
+                console.error('Checkout error:', error);
+            }
+        }
+        
+        // حفظ الفاتورة في Firebase
+        async function saveInvoiceToFirebase(invoice) {
+            try {
+                if (firebase.apps.length === 0) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                
+                const db = firebase.database();
+                await db.ref("invoices").push(invoice);
+                console.log('تم حفظ الفاتورة في Firebase');
+                return true;
+            } catch (error) {
+                console.error('خطأ في حفظ الفاتورة:', error);
+                // حفظ محلي كبديل
+                const invoices = JSON.parse(localStorage.getItem('invoices') || '[]');
+                invoices.push(invoice);
+                localStorage.setItem('invoices', JSON.stringify(invoices));
+                return false;
+            }
+        }
+        
+        // طباعة الفاتورة
+        function printInvoice(invoice) {
+            const printWindow = window.open('', '_blank');
+            let htmlContent = '<!DOCTYPE html><html dir="rtl"><head>' +
+                '<title>فاتورة مبيعات - مخابز الراية</title>' +
+                '<meta charset="UTF-8">' +
+                '<style>' +
+                '@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap");' +
+                '* { margin: 0; padding: 0; box-sizing: border-box; }' +
+                'body { font-family: "Cairo", sans-serif; padding: 20px; background: #fff; color: #000; max-width: 400px; margin: 0 auto; }' +
+                '.header { text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #a72245; }' +
+                '.header h2 { color: #a72245; margin-bottom: 5px; }' +
+                '.invoice-info { margin-bottom: 20px; padding: 10px; background: #f5f5f5; border-radius: 5px; }' +
+                '.invoice-info p { margin: 5px 0; }' +
+                'table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }' +
+                'th, td { border: 1px solid #ddd; padding: 8px; text-align: right; }' +
+                'th { background-color: #a72245; color: white; font-weight: 600; }' +
+                '.total-row { font-weight: bold; font-size: 18px; color: #a72245; }' +
+                '.summary { margin-top: 20px; padding: 15px; background: #f9f9f9; border-radius: 5px; border: 1px solid #ddd; }' +
+                '.summary p { margin: 8px 0; display: flex; justify-content: space-between; }' +
+                '.footer { text-align: center; margin-top: 30px; color: #666; padding-top: 15px; border-top: 1px dashed #ddd; }' +
+                '.barcode { text-align: center; margin: 20px 0; }' +
+                '@media print { body { padding: 10px; } .no-print { display: none; } }' +
+                '</style></head><body>' +
+                '<div class="header">' +
+                '<h2>RAYA BAKERY - مخابز الراية</h2>' +
+                '<p>نظام نقاط البيع</p></div>' +
+                '<div class="invoice-info">' +
+                '<p><strong>رقم الفاتورة:</strong> ' + invoice.id + '</p>' +
+                '<p><strong>التاريخ:</strong> ' + new Date(invoice.date).toLocaleString('ar-EG') + '</p>' +
+                '<p><strong>المستخدم:</strong> ' + invoice.user + '</p></div>' +
+                '<table><thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr></thead><tbody>';
+            
+            invoice.items.forEach(item => {
+                htmlContent += '<tr><td>' + item.name + '</td><td>' + item.quantity + '</td><td>' + 
+                    item.price.toFixed(2) + ' د.أ</td><td>' + (item.price * item.quantity).toFixed(2) + ' د.أ</td></tr>';
+            });
+            
+            htmlContent += '</tbody></table>' +
+                '<div class="summary">' +
+                '<p><span>المجموع الفرعي:</span> <span>' + invoice.subtotal.toFixed(2) + ' د.أ</span></p>' +
+                '<p><span>الضريبة (16%):</span> <span>' + invoice.tax.toFixed(2) + ' د.أ</span></p>' +
+                '<p><span>الخصم:</span> <span>' + invoice.discount.toFixed(2) + ' د.أ</span></p>' +
+                '<p class="total-row"><span>الإجمالي:</span> <span>' + invoice.total.toFixed(2) + ' د.أ</span></p></div>' +
+                '<div class="barcode"><svg id="barcode"></svg></div>' +
+                '<div class="footer">' +
+                '<p>شكراً لتعاملكم معنا</p>' +
+                '<p>RAYA BAKERY - مخابز الراية</p>' +
+                '<p>هاتف: 01-1234567</p></div>' +
+                '<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"><\/script>' +
+                '<script>' +
+                'JsBarcode("#barcode", "' + invoice.id + '", {' +
+                'format: "CODE128", width: 2, height: 40, displayValue: true, ' +
+                'text: "' + invoice.id + '", fontOptions: "bold", font: "Cairo", textMargin: 5});' +
+                'window.onload = function() { window.print(); setTimeout(() => window.close(), 1000); };' +
+                '<\/script></body></html>';
+            
+            printWindow.document.write(htmlContent);
+            printWindow.document.close();
+        }
+        
+        // طباعة إيصال
+        function printReceipt() {
+            if (cart.length === 0) {
+                showNotification('السلة فارغة', 'error');
+                return;
+            }
+            
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const tax = subtotal * 0.16;
+            let discount = 0;
+            
+            if (currentDiscount.type === 'percentage') {
+                discount = subtotal * (currentDiscount.amount / 100);
+            } else {
+                discount = currentDiscount.amount;
+            }
+            
+            discount = Math.min(discount, subtotal);
+            const total = Math.max(0, subtotal + tax - discount);
+            
+            printInvoice({
+                id: Date.now(),
+                date: new Date().toISOString(),
+                items: [...cart],
+                subtotal: subtotal,
+                tax: tax,
+                discount: discount,
+                total: total,
+                user: currentUser.name
+            });
+        }
+        
+        // تعليق المعاملة
+        function holdTransaction() {
+            if (cart.length === 0) {
+                showNotification('السلة فارغة', 'error');
+                return;
+            }
+            
+            const transaction = {
+                id: Date.now(),
+                date: new Date().toISOString(),
+                items: [...cart],
+                user: currentUser.name,
+                total: parseFloat(totalEl.textContent)
+            };
+            
+            // حفظ المعاملة المعلقة
+            heldTransactions.push(transaction);
+            localStorage.setItem('heldTransactions', JSON.stringify(heldTransactions));
+            
+            // إفراغ السلة
+            cart = [];
+            currentDiscount = { amount: 0, type: "percentage" };
+            updateCartDisplay();
+            
+            showNotification(`تم تعليق المعاملة برقم ${transaction.id}`, 'success');
+        }
+        
+        // معاملة الإرجاع
+        function returnTransaction() {
+            showNotification('فتح شاشة الإرجاع', 'info');
+            // يمكن فتح نافذة للبحث عن الفواتير وإرجاعها
+            alert('ميزة الإرجاع قيد التطوير. يمكنك إرجاع المنتجات يدوياً عن طريق إضافتها للسلة وتطبيق خصم 100%.');
+        }
+        
+        // فتح التقارير
+        function openReports() {
+            loadTabContent('reports');
+            managementWindow.classList.add('open');
+            modalOverlay.classList.add('active');
+            showNotification('فتح شاشة التقارير', 'info');
+        }
+        
+        // تحميل محتوى علامة التبويب
+        function loadTabContent(tabName) {
+            let content = '';
+            
+            switch(tabName) {
+                case 'products':
+                    content = `
+                        <div class="quick-actions-bar">
+                            <button class="pos-button primary-btn" onclick="refreshProducts()">
+                                <i class="fas fa-sync"></i> تحديث
+                            </button>
+                            <button class="pos-button success-btn" onclick="openAddProductModal()">
+                                <i class="fas fa-plus"></i> إضافة منتج
+                            </button>
+                        </div>
+                        <h3>إدارة المنتجات (${products.length} منتج)</h3>
+                        <div class="addable-items-grid" id="productsGrid">
+                            ${products.map(product => {
+                                const barcode = product.barcode ? '<br><i class="fas fa-barcode"></i> ' + product.barcode : '';
+                                return '<div class="addable-item draggable-source" data-id="' + product.id + '" data-type="product">' +
+                                    '<div style="font-weight: 600; font-size: 16px;">' + product.name + '</div>' +
+                                    '<div style="color: var(--warning-color); font-weight: bold; margin: 5px 0;">' + product.price.toFixed(2) + ' د.أ</div>' +
+                                    '<div style="font-size: 12px; color: #6c757d; margin-bottom: 10px;">' +
+                                    '<i class="fas fa-folder"></i> ' + (product.category || 'بدون تصنيف') + barcode +
+                                    '</div>' +
+                                    '<div style="display: flex; gap: 5px;">' +
+                                    '<button class="pos-button secondary-btn add-to-dashboard-btn" style="flex: 1; padding: 8px;" ' +
+                                    'data-id="' + product.id + '">' +
+                                    '<i class="fas fa-plus"></i> لوحة</button>' +
+                                    '<button class="pos-button info-btn" style="flex: 1; padding: 8px;" ' +
+                                    'onclick="addToCart(' + product.id + ')">' +
+                                    '<i class="fas fa-cart-plus"></i> سلة</button>' +
+                                    '</div></div>';
+                            }).join('')}
+                        </div>
+                    `;
+                    break;
+                    
+                case 'categories':
+                    content = `
+                        <div class="quick-actions-bar">
+                            <button class="pos-button success-btn" onclick="openAddCategoryModal()">
+                                <i class="fas fa-plus"></i> إضافة مجموعة
+                            </button>
+                        </div>
+                        <h3>إدارة المجموعات (${categories.length} مجموعة)</h3>
+                        <div class="addable-items-grid" id="categoriesGrid">
+                            ${categories.map(category => {
+                                const count = products.filter(p => p.category === category.id).length;
+                                return '<div class="addable-item draggable-source" data-id="' + category.id + '" data-type="category">' +
+                                    '<div style="font-weight: 600; font-size: 16px;">' + category.name + '</div>' +
+                                    '<div style="font-size: 12px; color: #6c757d; margin: 10px 0;">' +
+                                    '<i class="fas fa-box"></i> ' + count + ' منتج' +
+                                    '</div>' +
+                                    '<button class="pos-button secondary-btn add-category-to-dashboard-btn" style="width: 100%; padding: 8px;" ' +
+                                    'data-id="' + category.id + '">' +
+                                    '<i class="fas fa-plus"></i> إضافة للوحة' +
+                                    '</button></div>';
+                            }).join('')}
+                        </div>
+                    `;
+                    break;
+                    
+                case 'users':
+                    content = `
+                        <h3><i class="fas fa-users"></i> إدارة المستخدمين</h3>
+                        <div style="background: #2d3748; padding: 20px; border-radius: 8px; margin-top: 20px;">
+                            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
+                                <i class="fas fa-user-circle" style="font-size: 48px; color: var(--primary-color);"></i>
+                                <div>
+                                    <h4 style="margin: 0;">مدير النظام</h4>
+                                    <p style="color: #6c757d; margin: 5px 0;">صلاحيات كاملة</p>
+                                    <p style="font-size: 12px;">آخر دخول: ${new Date().toLocaleString('ar-EG')}</p>
+                                </div>
+                            </div>
+                            <button class="pos-button primary-btn" style="width: 100%;">
+                                <i class="fas fa-user-plus"></i> إضافة مستخدم جديد
+                            </button>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'reports':
+                    const today = new Date().toLocaleDateString('ar-EG');
+                    content = `
+                        <h3><i class="fas fa-chart-bar"></i> التقارير والإحصائيات</h3>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin: 20px 0;">
+                            <div style="background: #2d3748; padding: 20px; border-radius: 8px; text-align: center;">
+                                <div style="font-size: 24px; color: var(--success-color); font-weight: bold;">${products.length}</div>
+                                <div style="color: #6c757d;">إجمالي المنتجات</div>
+                            </div>
+                            
+                            <div style="background: #2d3748; padding: 20px; border-radius: 8px; text-align: center;">
+                                <div style="font-size: 24px; color: var(--info-color); font-weight: bold;">${heldTransactions.length}</div>
+                                <div style="color: #6c757d;">المعاملات المعلقة</div>
+                            </div>
+                            
+                            <div style="background: #2d3748; padding: 20px; border-radius: 8px; text-align: center;">
+                                <div style="font-size: 24px; color: var(--warning-color); font-weight: bold;">${categories.length}</div>
+                                <div style="color: #6c757d;">المجموعات</div>
+                            </div>
+                        </div>
+                        
+                        <div style="background: #2d3748; padding: 20px; border-radius: 8px; margin-top: 20px;">
+                            <h4><i class="fas fa-calendar-day"></i> تقرير اليوم (${today})</h4>
+                            <p style="color: #6c757d; margin: 10px 0;">هنا يمكن عرض التقارير اليومية والأسبوعية والشهرية</p>
+                            <button class="pos-button primary-btn" style="margin-top: 15px;">
+                                <i class="fas fa-download"></i> تصدير التقرير
+                            </button>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'settings':
+                    content = `
+                        <h3><i class="fas fa-sliders-h"></i> إعدادات النظام المتقدمة</h3>
+                        
+                        <div style="background: #2d3748; padding: 20px; border-radius: 8px; margin-top: 20px;">
+                            <h4><i class="fas fa-calculator"></i> إعدادات الضريبة</h4>
+                            <div style="margin: 15px 0;">
+                                <label style="display: block; margin-bottom: 8px;">نسبة الضريبة الحالية: 16%</label>
+                                <input type="range" min="0" max="25" value="16" style="width: 100%;">
+                            </div>
+                        </div>
+                        
+                        <div style="background: #2d3748; padding: 20px; border-radius: 8px; margin-top: 20px;">
+                            <h4><i class="fas fa-print"></i> إعدادات الطابعة</h4>
+                            <button class="pos-button secondary-btn" style="margin-top: 10px;">
+                                <i class="fas fa-cog"></i> ضبط إعدادات الطباعة
+                            </button>
+                        </div>
+                        
+                        <div style="background: #2d3748; padding: 20px; border-radius: 8px; margin-top: 20px;">
+                            <h4><i class="fas fa-database"></i> نسخ احتياطي</h4>
+                            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                                <button class="pos-button success-btn" style="flex: 1;">
+                                    <i class="fas fa-save"></i> حفظ نسخة
+                                </button>
+                                <button class="pos-button warning-btn" style="flex: 1;">
+                                    <i class="fas fa-upload"></i> استعادة
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+            }
+            
+            tabContent.innerHTML = content;
+            
+            // تهيئة السحب والإفلات لوحات الإدارة
+            setTimeout(() => {
+                initManagementSortable();
+            }, 100);
+        }
+        
+        // تحديث المنتجات
+        function refreshProducts() {
+            loadProducts().then(() => {
+                loadTabContent('products');
+                showNotification('تم تحديث المنتجات', 'success');
+            });
+        }
+        
+        // فتح نافذة إضافة مجموعة
+        function openAddCategoryModal() {
+            const categoryName = prompt('أدخل اسم المجموعة الجديدة:');
+            if (categoryName && categoryName.trim()) {
+                const newCategory = {
+                    id: categoryName.trim(),
+                    name: categoryName.trim(),
+                    type: 'category',
+                    icon: 'fas fa-folder'
+                };
+                
+                categories.push(newCategory);
+                addToDashboard(newCategory, 'category');
+                showNotification(`تم إضافة مجموعة "${categoryName}"`, 'success');
+            }
+        }
+        
+        // فتح نافذة إضافة منتج
+        function openAddProductModal() {
+            const modal = document.getElementById('addProductModal');
+            modal.classList.add('active');
+            modalOverlay.classList.add('active');
+            
+            // تعبئة قائمة المجموعات
+            const categorySelect = document.getElementById('newProductCategory');
+            categorySelect.innerHTML = '<option value="">اختر المجموعة</option>' +
+                categories.map(cat => `<option value="${cat.id}">${cat.name}</option>`).join('');
+            
+            // تعيين القيم الافتراضية
+            document.getElementById('newProductName').value = '';
+            document.getElementById('newProductPrice').value = '';
+            document.getElementById('newProductBarcode').value = '';
+        }
+        
+        // حفظ منتج جديد
+        function saveNewProduct() {
+            const name = document.getElementById('newProductName').value.trim();
+            const price = parseFloat(document.getElementById('newProductPrice').value);
+            const barcode = document.getElementById('newProductBarcode').value.trim();
+            const category = document.getElementById('newProductCategory').value;
+            
+            if (!name || isNaN(price) || price <= 0) {
+                showNotification('يرجى إدخال بيانات صحيحة', 'error');
+                return;
+            }
+            
+            const newProduct = {
+                id: Date.now(),
+                name: name,
+                price: price,
+                barcode: barcode || null,
+                category: category || 'متنوع'
+            };
+            
+            products.push(newProduct);
+            addToDashboard(newProduct, 'product');
+            closeModal('addProductModal');
+            
+            showNotification(`تم إضافة المنتج "${name}"`, 'success');
+        }
+        
+        // إغلاق النافذة المنبثقة
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+            modalOverlay.classList.remove('active');
+        }
+        
+        // إغلاق جميع النوافذ المنبثقة
+        function closeAllModals() {
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.classList.remove('active');
+            });
+        }
+        
+        // تبديل وضع ملء الشاشة
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+                fullscreenBtn.innerHTML = '<i class="fas fa-compress"></i>';
+                fullscreenBtn.title = 'تصغير الشاشة';
+            } else {
+                document.exitFullscreen();
+                fullscreenBtn.innerHTML = '<i class="fas fa-expand"></i>';
+                fullscreenBtn.title = 'تكبير الشاشة';
+            }
+        }
+        
+        // تحديث الواجهة بناء على الإعدادات
+        function updateUI() {
+            // تحديث CSS المتغيرات
+            document.documentElement.style.setProperty('--primary-color', uiSettings.primaryColor);
+            document.documentElement.style.setProperty('--primary-dark', darkenColor(uiSettings.primaryColor, 20));
+            document.documentElement.style.setProperty('--button-radius', `${uiSettings.buttonRadius}px`);
+            document.documentElement.style.setProperty('--font-size', `${uiSettings.fontSize}px`);
+            document.documentElement.style.setProperty('--button-padding', uiSettings.buttonPadding);
+            
+            // تحديث العناصر
+            const buttons = document.querySelectorAll('.pos-button');
+            buttons.forEach(btn => {
+                btn.style.borderRadius = `${uiSettings.buttonRadius}px`;
+                btn.style.fontSize = `${uiSettings.fontSize}px`;
+                btn.style.padding = uiSettings.buttonPadding;
+            });
+            
+            // تحديث لوحة المنتجات
+            if (dashboardContainer) {
+                dashboardContainer.style.gridTemplateColumns = `repeat(auto-fill, minmax(${180 - (uiSettings.columns - 3) * 20}px, 1fr))`;
+            }
+        }
+        
+        // دالة لتغميق اللون
+        function darkenColor(color, percent) {
+            const num = parseInt(color.replace("#", ""), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) - amt;
+            const G = (num >> 8 & 0x00FF) - amt;
+            const B = (num & 0x0000FF) - amt;
+            return "#" + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                (B < 255 ? B < 1 ? 0 : B : 255)).toString(16).slice(1);
+        }
+        
+        // تحميل الإعدادات المحفوظة
+        function loadSettings() {
+            const saved = localStorage.getItem('posSettings');
+            if (saved) {
+                try {
+                    uiSettings = JSON.parse(saved);
+                    
+                    // تحديث واجهة المستخدم
+                    radiusSlider.value = uiSettings.buttonRadius;
+                    fontSizeSlider.value = uiSettings.fontSize;
+                    const paddingValue = parseInt(uiSettings.buttonPadding.split(' ')[0]);
+                    paddingSlider.value = paddingValue;
+                    columnsSelect.value = uiSettings.columns;
+                    
+                    radiusValue.textContent = `${uiSettings.buttonRadius}px`;
+                    fontSizeValue.textContent = `${uiSettings.fontSize}px`;
+                    paddingSpanValue.textContent = uiSettings.buttonPadding;
+                    
+                    // تحديد اللون المختار
+                    colorOptions.forEach(option => {
+                        const colorHex = uiSettings.primaryColor.substring(1);
+                        if (option.dataset.color === colorHex) {
+                            option.classList.add('selected');
+                        } else {
+                            option.classList.remove('selected');
+                        }
+                    });
+                    
+                    console.log('Settings loaded:', uiSettings);
+                } catch (e) {
+                    console.error('Error loading settings:', e);
+                }
+            }
+        }
+        
+        // حفظ الإعدادات
+        function saveSettings() {
+            try {
+                localStorage.setItem('posSettings', JSON.stringify(uiSettings));
+                showNotification('تم حفظ الإعدادات بنجاح', 'success');
+            } catch (e) {
+                showNotification('خطأ في حفظ الإعدادات', 'error');
+                console.error('Error saving settings:', e);
+            }
+        }
+        
+        // إعادة تعيين الإعدادات
+        function resetSettings() {
+            if (confirm('هل أنت متأكد من إعادة تعيين جميع الإعدادات؟')) {
+                uiSettings = {
+                    primaryColor: "#a72245",
+                    buttonRadius: 0,
+                    fontSize: 16,
+                    buttonPadding: "18px 24px",
+                    columns: 3
+                };
+                
+                localStorage.removeItem('posSettings');
+                updateUI();
+                showNotification('تم إعادة تعيين الإعدادات', 'success');
+                
+                // تحديث واجهة المستخدم
+                radiusSlider.value = uiSettings.buttonRadius;
+                fontSizeSlider.value = uiSettings.fontSize;
+                paddingSlider.value = 18;
+                columnsSelect.value = uiSettings.columns;
+                
+                radiusValue.textContent = `${uiSettings.buttonRadius}px`;
+                fontSizeValue.textContent = `${uiSettings.fontSize}px`;
+                paddingSpanValue.textContent = uiSettings.buttonPadding;
+                
+                // تحديد اللون المختار
+                colorOptions.forEach(option => {
+                    if (option.dataset.color === 'a72245') {
+                        option.classList.add('selected');
+                    } else {
+                        option.classList.remove('selected');
+                    }
+                });
+            }
+        }
+        
+        // عرض الإشعارات
+        function showNotification(message, type = 'info') {
+            // إزالة أي إشعارات سابقة
+            document.querySelectorAll('.notification:not(#notificationTemplate)').forEach(notif => {
+                notif.remove();
+            });
+            
+            const template = document.getElementById('notificationTemplate');
+            const notification = template.cloneNode(true);
+            notification.id = `notification-${Date.now()}`;
+            notification.style.display = 'flex';
+            
+            // تحديد اللون حسب النوع
+            if (type === 'success') {
+                notification.style.background = '#28a745';
+            } else if (type === 'error') {
+                notification.style.background = '#d32f2f';
+            } else if (type === 'warning') {
+                notification.style.background = '#ff9800';
+            } else {
+                notification.style.background = '#17a2b8';
+            }
+            
+            notification.querySelector('#notificationText').textContent = message;
+            notification.querySelector('i').className = 
+                type === 'success' ? 'fas fa-check-circle' :
+                type === 'error' ? 'fas fa-exclamation-circle' :
+                type === 'warning' ? 'fas fa-exclamation-triangle' : 'fas fa-info-circle';
+            
+            document.body.appendChild(notification);
+            
+            // إزالة الإشعار بعد 3 ثوان
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 3000);
+        }
+        
+        // جعل الوظائف متاحة عالمياً للاستخدام في HTML
+        window.addToDashboard = addToDashboard;
+        window.addToCart = addToCart;
+        window.refreshProducts = refreshProducts;
+        window.openAddCategoryModal = openAddCategoryModal;
+        window.openAddProductModal = openAddProductModal;
+    </script>
+</body>
+</html>
